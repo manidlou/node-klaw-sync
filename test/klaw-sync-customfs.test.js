@@ -97,6 +97,58 @@ describe('klaw-sync / custom fs', () => {
     })
   })
 
+  describe('reusing options', () => {
+    it('should leave the supplied options unchanged', () => {
+      const opts = { fs: memfs, depthLimit: 0 }
+      klawSync(TEST_DIR, opts)
+      assert.deepStrictEqual(opts, { fs: memfs, depthLimit: 0 })
+    })
+
+    it('should accept frozen options', () => {
+      const opts = Object.freeze({ fs: memfs, depthLimit: 0 })
+      assert.deepStrictEqual(
+        klawSync(TEST_DIR, opts).map(item => item.path).sort(),
+        [DIRS[0], DIRS[1], FILES[2]].sort()
+      )
+    })
+
+    for (const unlimited of [-1, undefined]) {
+      it('should reset depth state when depthLimit becomes ' + unlimited, () => {
+        const opts = { fs: memfs, depthLimit: 0 }
+        klawSync(TEST_DIR, opts)
+        if (unlimited === undefined) delete opts.depthLimit
+        else opts.depthLimit = unlimited
+        assert.deepStrictEqual(
+          klawSync(TEST_DIR, opts).map(item => item.path).sort(),
+          DIRS.concat(FILES).sort()
+        )
+      })
+    }
+
+    it('should keep depth state separate for a walk started inside a filter', () => {
+      let nestedItems
+      const opts = {
+        fs: memfs,
+        depthLimit: 0,
+        filter () {
+          if (!nestedItems) {
+            nestedItems = []
+            nestedItems = klawSync(DIRS[2], opts)
+          }
+          return true
+        }
+      }
+      assert.deepStrictEqual(
+        klawSync(TEST_DIR, opts).map(item => item.path).sort(),
+        [DIRS[0], DIRS[1], FILES[2]].sort()
+      )
+      assert.deepStrictEqual(
+        nestedItems.map(item => item.path).sort(),
+        [DIRS[3], FILES[1]].sort()
+      )
+    })
+  })
+
   describe('when opts.filter is true', () => {
     it('should filter based on path', () => {
       const f1 = path.join(TEST_DIR, 'foo.js')
