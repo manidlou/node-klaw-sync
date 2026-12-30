@@ -6,9 +6,9 @@ function klawSync (dir, opts, ls) {
   if (!ls) {
     ls = []
     dir = path.resolve(dir)
-    opts = opts || {}
+    opts = Object.assign({}, opts)
     opts.fs = opts.fs || fs
-    if (opts.depthLimit > -1) opts.rootDepth = dir.split(path.sep).length + 1
+    opts.rootDepth = opts.depthLimit > -1 ? dir.split(path.sep).length + 1 : undefined
   }
   const paths = opts.fs.readdirSync(dir).map(p => dir + path.sep + p)
   for (let i = 0; i < paths.length; i += 1) {
